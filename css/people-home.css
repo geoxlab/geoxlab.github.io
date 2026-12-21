@@ -1858,6 +1858,10 @@ body[data-page=index] .news-row:last-child {
     font-size: 15px
 }
 
+.activity-slide figcaption span {
+   margin: auto;
+}
+
 .activity-placeholder-label {
     font: 10px/1.5 Arial, sans-serif;
     text-transform: uppercase;
