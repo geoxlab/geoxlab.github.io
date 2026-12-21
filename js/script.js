@@ -94,23 +94,37 @@ if ('IntersectionObserver' in window) {
   });
 }
 
-// Replace the local placeholder images with real group photographs when available.
+// Activity photograph carousel.
 const carousel = $('.activity-carousel');
 if (carousel) {
-  const slides = $$('.activity-slide', carousel), dots = $$('[data-slide]', carousel);
+  const slides = $$('.activity-slide', carousel);
+  const dots = $('.activity-dots', carousel);
+  const dotCount = Math.min(3, slides.length);
+  const markers = Array.from({ length: dotCount }, (_, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', `Go to slideshow section ${i + 1} of ${dotCount}`);
+    button.addEventListener('click', () => show(Math.ceil(i * slides.length / dotCount), true));
+    dots.appendChild(button);
+    return button;
+  });
+  const controls = $('.activity-controls', carousel);
+  slides.forEach((slide, i) => slide.setAttribute('aria-label', `${i + 1} of ${slides.length}`));
+  controls.hidden = slides.length < 2;
   let index = 0, paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let hovering = false, focused = false;
   const pauseButton = $('.activity-pause', carousel);
   function syncPause() { pauseButton.textContent = paused ? 'Play' : 'Pause'; pauseButton.setAttribute('aria-pressed', String(paused)); pauseButton.setAttribute('aria-label', paused ? 'Play slideshow' : 'Pause slideshow'); }
   function show(next, announce = false) {
+    if (!slides.length) return;
     index = (next + slides.length) % slides.length;
     slides.forEach((slide, i) => { slide.hidden = i !== index; });
-    dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === index)));
+    const activeMarker = Math.floor(index * dotCount / slides.length);
+    markers.forEach((button, i) => button.setAttribute('aria-pressed', String(i === activeMarker)));
     if (announce) $('.activity-status', carousel).textContent = `Photograph ${index + 1} of ${slides.length}`;
   }
   $('.activity-prev', carousel).addEventListener('click', () => show(index - 1, true));
   $('.activity-next', carousel).addEventListener('click', () => show(index + 1, true));
-  dots.forEach(dot => dot.addEventListener('click', () => show(Number(dot.dataset.slide), true)));
   pauseButton.addEventListener('click', () => { paused = !paused; syncPause(); });
   carousel.addEventListener('mouseenter', () => { hovering = true; });
   carousel.addEventListener('mouseleave', () => { hovering = false; });
@@ -127,6 +141,7 @@ if (carousel) {
     if (touchStart !== null && end !== undefined && Math.abs(end - touchStart) > 50) show(index + (end < touchStart ? 1 : -1), true);
     touchStart = null;
   }, { passive: true });
-  window.setInterval(() => { if (!paused && !hovering && !focused && !document.hidden) show(index + 1); }, 6000);
+  if (slides.length > 1) window.setInterval(() => { if (!paused && !hovering && !focused && !document.hidden) show(index + 1); }, 6000);
+  show(0);
   syncPause();
 }
